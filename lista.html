@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lista de Tarefas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark">
+
+<div class="container">
+  <div class="topo">
+    <h2>📝 Tarefas</h2>
+    <span class="toggle-dark" onclick="toggleDark()">🌙</span>
+  </div>
+
+  <div class="filtros">
+    <button onclick="filtrar('todas')">Todas</button>
+    <button onclick="filtrar('pendentes')">Pendentes</button>
+    <button onclick="filtrar('concluidas')">Concluídas</button>
+  </div>
+
+  <ul id="lista"></ul>
+
+  <div style="margin-top: 20px;">
+    <a href="index.html" style="color:#80aaff;">➕ Adicionar nova tarefa</a>
+  </div>
+</div>
+
+<script>
+  let tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+  let filtroAtual = "todas";
+
+  function salvar() {
+    localStorage.setItem("tarefas", JSON.stringify(tarefas));
+  }
+
+  function renderizarTarefas() {
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    // Ordenar por prioridade
+    tarefas.sort((a, b) => {
+      const ordem = { alta: 0, media: 1, baixa: 2 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+
+    let filtradas = tarefas.filter(t => {
+      if (filtroAtual === "pendentes") return !t.concluida;
+      if (filtroAtual === "concluidas") return t.concluida;
+      return true;
+    });
+
+    if (filtradas.length === 0) {
+      lista.innerHTML = "<p style='text-align:center; opacity:0.6'>Sem tarefas 😴</p>";
+      return;
+    }
+
+    const hoje = new Date().toISOString().split("T")[0];
+
+    filtradas.forEach(t => {
+      const li = document.createElement("li");
+      li.className = t.concluida ? "concluida" : "";
+
+      let corPrioridade = {
+        alta: "#ff4d4d",
+        media: "#ffa500",
+        baixa: "#4caf50"
+      }[t.prioridade] || "#999";
+
+      let atraso = "";
+      if (t.dataLimite && !t.concluida && t.dataLimite < hoje) atraso = "atrasada";
+
+      li.innerHTML = `
+        <span class="texto" onclick="marcarComoConcluida(${t.id})">${t.texto}</span>
+        <span class="prioridade" style="background-color:${corPrioridade}" title="Prioridade: ${t.prioridade}"></span>
+        <span class="dataLimite ${atraso}" title="Data limite">${t.dataLimite || ""}</span>
+        <div class="acoes">
+          <button class="editar" onclick="editarTarefa(${t.id})">✏️</button>
+          <button class="remover" onclick="removerTarefa(${t.id})">🗑️</button>
+        </div>
+      `;
+
+      lista.appendChild(li);
+    });
+  }
+
+  function marcarComoConcluida(id) {
+    tarefas = tarefas.map(t =>
+      t.id === id ? { ...t, concluida: !t.concluida } : t
+    );
+    salvar();
+    renderizarTarefas();
+  }
+
+  function editarTarefa(id) {
+    const tarefa = tarefas.find(t => t.id === id);
+    if (!tarefa) return;
+
+    const novoTexto = prompt("Editar tarefa:", tarefa.texto);
+    if (!novoTexto) return;
+
+    const novaPrioridade = prompt("Editar prioridade (alta, media, baixa):", tarefa.prioridade);
+    if (!["alta","media","baixa"].includes(novaPrioridade)) return alert("Prioridade inválida!");
+
+    const novaData = prompt("Editar data limite (YYYY-MM-DD) ou deixe vazio:", tarefa.dataLimite || "");
+    if (novaData && !/^\d{4}-\d{2}-\d{2}$/.test(novaData)) return alert("Data inválida!");
+
+    tarefas = tarefas.map(t =>
+      t.id === id ? { ...t, texto: novoTexto, prioridade: novaPrioridade, dataLimite: novaData || null } : t
+    );
+    salvar();
+    renderizarTarefas();
+  }
+
+  function removerTarefa(id) {
+    tarefas = tarefas.filter(t => t.id !== id);
+    salvar();
+    renderizarTarefas();
+  }
+
+  function filtrar(tipo) {
+    filtroAtual = tipo;
+    renderizarTarefas();
+  }
+
+  function toggleDark() {
+    document.body.classList.toggle("dark");
+  }
+
+  renderizarTarefas();
+</script>
+
+</body>
+</html>

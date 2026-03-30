@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Adicionar Tarefa</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark">
+
+<div class="container">
+  <div class="topo">
+    <h2>➕ Adicionar Nova Tarefa</h2>
+    <span class="toggle-dark" onclick="toggleDark()">🌙</span>
+  </div>
+
+  <div class="input-area">
+    <input id="inputTarefa" placeholder="Digite uma tarefa..." />
+    <select id="inputPrioridade">
+      <option value="alta">🔴 Alta</option>
+      <option value="media" selected>🟠 Média</option>
+      <option value="baixa">🟢 Baixa</option>
+    </select>
+    <input type="date" id="inputData" />
+    <button id="btnAdicionar">Adicionar</button>
+  </div>
+
+  <div style="margin-top: 20px;">
+    <a href="lista.html" style="color:#80aaff;">Ver lista de tarefas</a>
+  </div>
+</div>
+
+<script>
+  document.getElementById("btnAdicionar").addEventListener("click", () => {
+    const texto = document.getElementById("inputTarefa").value.trim();
+    const prioridade = document.getElementById("inputPrioridade").value;
+    const dataLimite = document.getElementById("inputData").value;
+
+    if (!texto) {
+      alert("Digite uma tarefa.");
+      return;
+    }
+
+    let tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+
+    tarefas.push({
+      id: Date.now(),
+      texto,
+      prioridade,
+      dataLimite: dataLimite || null,
+      concluida: false
+    });
+
+    localStorage.setItem("tarefas", JSON.stringify(tarefas));
+
+    alert("Tarefa adicionada com sucesso!");
+    document.getElementById("inputTarefa").value = "";
+    document.getElementById("inputData").value = "";
+    document.getElementById("inputPrioridade").value = "media";
+  });
+
+  function toggleDark() {
+    document.body.classList.toggle("dark");
+  }
+</script>
+
+</body>
+</html>
